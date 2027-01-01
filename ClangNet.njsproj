@@ -35,7 +35,7 @@
       <SubType>Code</SubType>
     </Content>
     <Content Include="addons\youtubePlayer\currentsong.txt" />
-    <Content Include="scripts\custom\clangnetDiscordAPI.js" />
+    <Content Include="scripts\custom\POC-clangnetDiscordAPI.txt" />
     <Content Include="scripts\custom\helloWorld.js">
       <SubType>Code</SubType>
     </Content>
