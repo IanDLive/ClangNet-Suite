@@ -1,8 +1,8 @@
 /*
  * ClangNet Discord API
  *
- * Development: POC-06C
- * Native script lifecycle and subscription cleanup.
+ * Development: POC-06C.3
+ * Automatic interaction listener reinitialisation.
  */
 
 (function () {
@@ -14,6 +14,9 @@
     var interactionGeneration = 0;
     var owningScript = $script;
     var JavaSystem = Packages.java.lang.System;
+    var moduleInstanceId = String(
+        Packages.java.util.UUID.randomUUID()
+    );
 
     $.consoleLn(
         '[CLANGNET DEV] Owning script path: ' +
@@ -25,9 +28,22 @@
         JavaSystem.identityHashCode(owningScript)
     );
 
-    $.consoleLn('[CLANGNET DEV] Discord API module evaluated');
+    $.consoleLn(
+        '[CLANGNET DEV] Discord API module evaluated: ' +
+        moduleInstanceId
+    );
 
     function testDiscordGateway() {
+        if (interactionSubscription != null &&
+            !interactionSubscription.isDisposed()) {
+
+            $.consoleLn(
+                '[CLANGNET DEV] Interaction listener already active'
+            );
+
+            return;
+        }
+
         $.consoleLn('[CLANGNET DEV] Starting Discord gateway test');
 
         try {
@@ -133,7 +149,8 @@
 
                         if (commandName === 'clangping') {
                             $.consoleLn(
-                                '[CLANGNET DEV] Listener ' + generation +
+                                '[CLANGNET DEV] Instance ' + moduleInstanceId +
+                                ' listener ' + generation +
                                 ' received interaction: /' + commandName
                             );
 
@@ -235,8 +252,51 @@
         }
     }
 
+    $.consoleLn('[CLANGNET DEV] BEFORE discordReady binding');
+
     $.bind('discordReady', function () {
+
+        $.consoleLn(
+            '[CLANGNET DEV] Initialisation via discordReady event'
+        );
+
         testDiscordGateway();
     });
+
+    $.consoleLn('[CLANGNET DEV] AFTER discordReady binding');
+
+    $.consoleLn('[CLANGNET DEV] BEFORE readiness check');
+
+    try {
+
+        if ($.discordAPI != null &&
+            $.discordAPI.isReady()) {
+
+            $.consoleLn(
+                '[CLANGNET DEV] Discord already ready'
+            );
+
+            $.consoleLn(
+                '[CLANGNET DEV] Initialisation via module evaluation'
+            );
+
+            testDiscordGateway();
+
+        } else {
+
+            $.consoleLn(
+                '[CLANGNET DEV] Awaiting discordReady event'
+            );
+        }
+
+    } catch (error) {
+
+        $.consoleLn(
+            '[CLANGNET DEV] Readiness check FAILED: ' +
+            String(error)
+        );
+    }
+
+    $.consoleLn('[CLANGNET DEV] END of module evaluation');
 
 })();
