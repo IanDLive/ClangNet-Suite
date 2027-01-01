@@ -8,6 +8,7 @@
 (function () {
 
     var DiscordAPI = Packages.tv.phantombot.discord.DiscordAPI;
+    var interactionSubscription = null;
 
     function testDiscordGateway() {
         $.consoleLn('[CLANGNET DEV] Starting Discord gateway test');
@@ -79,9 +80,55 @@
 
             $.consoleLn('[CLANGNET DEV] POC-04 PASSED');
 
+            testDiscordInteraction(gateway);
+
         } catch (error) {
             $.consoleLn('[CLANGNET DEV] Gateway/API test FAILED: ' + error);
         }
+    }
+
+    function testDiscordInteraction(gateway) {
+
+        var ChatInputInteractionEvent =
+            Packages.discord4j.core.event.domain.interaction
+                .ChatInputInteractionEvent;
+
+        var Consumer = Packages.java.util.function.Consumer;
+
+        if (interactionSubscription != null) {
+            interactionSubscription.dispose();
+            interactionSubscription = null;
+        }
+
+        interactionSubscription = gateway
+            .on(ChatInputInteractionEvent)
+            .subscribe(new Consumer({
+                accept: function (event) {
+                    try {
+                        var commandName = String(event.getCommandName());
+
+                        if (commandName === 'clangping') {
+                            $.consoleLn(
+                                '[CLANGNET DEV] Interaction received: /' +
+                                commandName
+                            );
+
+                            $.consoleLn('[CLANGNET DEV] POC-05A PASSED');
+                            event.reply('ClangNet online. Unfortunately for you.')
+                                .subscribe();
+
+                            $.consoleLn('[CLANGNET DEV] Interaction response submitted');
+                        }
+                    } catch (error) {
+                        $.consoleLn(
+                            '[CLANGNET DEV] Interaction handler FAILED: ' +
+                            error
+                        );
+                    }
+                }
+            }));
+
+        $.consoleLn('[CLANGNET DEV] Interaction listener subscribed');
     }
 
     $.bind('discordReady', function () {
