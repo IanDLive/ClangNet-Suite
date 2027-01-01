@@ -74,7 +74,7 @@
         // Register all of the methods into variables for ease/readability.
         var command = event.getCommand();
         var sender = event.getSender();
-        var arguments = event.getArguments();
+        var commandArguments = event.getArguments();
         var args = event.getArgs();
         var action = args[0];
         var parameter = args[1];
