@@ -1,15 +1,31 @@
 /*
  * ClangNet Discord API
  *
- * Development: POC-01
- * Java runtime and Discord gateway access.
+ * Development: POC-06C
+ * Native script lifecycle and subscription cleanup.
  */
 
 (function () {
 
+    var ScriptDestroyable =
+        Packages.tv.phantombot.script.ScriptDestroyable;
     var DiscordAPI = Packages.tv.phantombot.discord.DiscordAPI;
     var interactionSubscription = null;
     var interactionGeneration = 0;
+    var owningScript = $script;
+    var JavaSystem = Packages.java.lang.System;
+
+    $.consoleLn(
+        '[CLANGNET DEV] Owning script path: ' +
+        owningScript.getPath()
+    );
+
+    $.consoleLn(
+        '[CLANGNET DEV] Owning script identity: ' +
+        JavaSystem.identityHashCode(owningScript)
+    );
+
+    $.consoleLn('[CLANGNET DEV] Discord API module evaluated');
 
     function testDiscordGateway() {
         $.consoleLn('[CLANGNET DEV] Starting Discord gateway test');
@@ -82,33 +98,14 @@
             $.consoleLn('[CLANGNET DEV] POC-04 PASSED');
 
             testDiscordInteraction(gateway);
-
-            setTimeout(function () {
-
-                $.consoleLn('[CLANGNET DEV] Starting POC-06B');
-
-                try {
-                    $.consoleLn('[CLANGNET DEV] Gateway type: ' +
-                        typeof gateway);
-
-                    $.consoleLn('[CLANGNET DEV] Initialisation function type: ' +
-                        typeof testDiscordInteraction);
-
-                    testDiscordInteraction(gateway);
-
-                    $.consoleLn('[CLANGNET DEV] POC-06B replacement completed');
-
-                } catch (error) {
-                    $.consoleLn('[CLANGNET DEV] POC-06B FAILED: ' +
-                        String(error));
-                }
-
-            }, 60000);
+            registerInteractionCleanup();
 
         } catch (error) {
             $.consoleLn('[CLANGNET DEV] Gateway/API test FAILED: ' + error);
         }
     }
+
+
 
     function testDiscordInteraction(gateway) {
 
@@ -158,6 +155,8 @@
         $.consoleLn('[CLANGNET DEV] Interaction listener subscribed');
     }
 
+
+
     function disposeDiscordInteraction() {
 
         if (interactionSubscription == null) {
@@ -173,6 +172,67 @@
             interactionSubscription.isDisposed());
 
         interactionSubscription = null;
+    }
+
+
+    function registerInteractionCleanup() {
+
+        try {
+            var cleanup = new JavaAdapter(
+                ScriptDestroyable,
+                {
+                    destroy: function (resource) {
+
+                        $.consoleLn(
+                            '[CLANGNET DEV] Native script cleanup invoked'
+                        );
+
+                        disposeDiscordInteraction();
+
+                        $.consoleLn(
+                            '[CLANGNET DEV] POC-06C cleanup completed'
+                        );
+                    }
+                },
+                interactionSubscription
+            );
+
+            $.consoleLn(
+                '[CLANGNET DEV] Callback script path: ' +
+                $script.getPath()
+            );
+
+            $.consoleLn(
+                '[CLANGNET DEV] Callback script identity: ' +
+                JavaSystem.identityHashCode($script)
+            );
+
+            $.consoleLn(
+                '[CLANGNET DEV] Captured script identity: ' +
+                JavaSystem.identityHashCode(owningScript)
+            );
+
+            $.consoleLn(
+                '[CLANGNET DEV] Owning destroyables before: ' +
+                owningScript.destroyables().size()
+            );
+
+            owningScript.destroyables().add(cleanup);
+
+            $.consoleLn(
+                '[CLANGNET DEV] Owning destroyables after: ' +
+                owningScript.destroyables().size()
+            );
+            $.consoleLn(
+                '[CLANGNET DEV] Native script cleanup registered'
+            );
+
+        } catch (error) {
+            $.consoleLn(
+                '[CLANGNET DEV] Cleanup registration FAILED: ' +
+                String(error)
+            );
+        }
     }
 
     $.bind('discordReady', function () {
