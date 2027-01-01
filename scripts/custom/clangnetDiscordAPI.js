@@ -9,6 +9,7 @@
 
     var DiscordAPI = Packages.tv.phantombot.discord.DiscordAPI;
     var interactionSubscription = null;
+    var interactionGeneration = 0;
 
     function testDiscordGateway() {
         $.consoleLn('[CLANGNET DEV] Starting Discord gateway test');
@@ -82,6 +83,28 @@
 
             testDiscordInteraction(gateway);
 
+            setTimeout(function () {
+
+                $.consoleLn('[CLANGNET DEV] Starting POC-06B');
+
+                try {
+                    $.consoleLn('[CLANGNET DEV] Gateway type: ' +
+                        typeof gateway);
+
+                    $.consoleLn('[CLANGNET DEV] Initialisation function type: ' +
+                        typeof testDiscordInteraction);
+
+                    testDiscordInteraction(gateway);
+
+                    $.consoleLn('[CLANGNET DEV] POC-06B replacement completed');
+
+                } catch (error) {
+                    $.consoleLn('[CLANGNET DEV] POC-06B FAILED: ' +
+                        String(error));
+                }
+
+            }, 60000);
+
         } catch (error) {
             $.consoleLn('[CLANGNET DEV] Gateway/API test FAILED: ' + error);
         }
@@ -89,16 +112,20 @@
 
     function testDiscordInteraction(gateway) {
 
+        $.consoleLn('[CLANGNET DEV] Entering interaction initialisation');
+
         var ChatInputInteractionEvent =
             Packages.discord4j.core.event.domain.interaction
                 .ChatInputInteractionEvent;
 
         var Consumer = Packages.java.util.function.Consumer;
 
-        if (interactionSubscription != null) {
-            interactionSubscription.dispose();
-            interactionSubscription = null;
-        }
+        disposeDiscordInteraction();
+
+        var generation = ++interactionGeneration;
+
+        $.consoleLn('[CLANGNET DEV] Creating listener generation: ' +
+            generation);
 
         interactionSubscription = gateway
             .on(ChatInputInteractionEvent)
@@ -109,8 +136,8 @@
 
                         if (commandName === 'clangping') {
                             $.consoleLn(
-                                '[CLANGNET DEV] Interaction received: /' +
-                                commandName
+                                '[CLANGNET DEV] Listener ' + generation +
+                                ' received interaction: /' + commandName
                             );
 
                             $.consoleLn('[CLANGNET DEV] POC-05A PASSED');
@@ -129,6 +156,23 @@
             }));
 
         $.consoleLn('[CLANGNET DEV] Interaction listener subscribed');
+    }
+
+    function disposeDiscordInteraction() {
+
+        if (interactionSubscription == null) {
+            $.consoleLn('[CLANGNET DEV] No existing interaction subscription');
+            return;
+        }
+
+        $.consoleLn('[CLANGNET DEV] Disposing interaction subscription');
+
+        interactionSubscription.dispose();
+
+        $.consoleLn('[CLANGNET DEV] Subscription disposed: ' +
+            interactionSubscription.isDisposed());
+
+        interactionSubscription = null;
     }
 
     $.bind('discordReady', function () {
