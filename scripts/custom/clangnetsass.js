@@ -377,6 +377,36 @@
             return;
         }
 
+        // --- !so command (MOD LEVEL) ---
+        // Used to invoke the native Twitch shoutout API.  The rest of the command is handled by Streamer.bot
+        if (command.equalsIgnoreCase('so')) {
+            if (action === undefined || action == null) {
+                return;
+            } else {
+                var streamer = $.cnUserStrings(action);
+
+                if (!/^[a-zA-Z0-9_]{4,25}$/.test(streamer[1])) {
+                    return;
+                }
+
+                if (!$.getIniDbBoolean('settings', 'shoutoutapi')) {
+                    return;
+                }
+
+                if (typeof $.shoutoutApi !== 'function') {
+                    $.consoleLn('[CLANGNET] Native Shoutout API not available');
+                    return;
+                }
+
+                if (debugClangnet) {
+					$.consoleLn('[CLANGNET DEBUG] Native shoutout API Called for: ' + streamer[1]);
+                }
+
+                $.shoutoutApi(streamer[1]);
+                return;
+            }
+        }
+
         // --- !clangnetsass command (CASTER/BOT LEVEL) - is a shell to house sub commands.
         if (command.equalsIgnoreCase('clangnetsass')) {
             if (action === undefined || action == null) {
@@ -494,6 +524,7 @@
         $.registerChatCommand('./custom/clangnetsass.js', 'ads', 7);
         $.registerChatCommand('./custom/clangnetsass.js', 'kofi', 7);
         $.registerChatCommand('./custom/clangnetsass.js', 'raided', 2);
+		$.registerChatCommand('./custom/clangnetsass.js', 'so', 2);
         $.registerChatCommand('./custom/clangnetsass.js', 'clangnetsass', 0);
         $.registerChatSubcommand('clangnetsass', 'offlinemode', 0);
         $.registerChatSubcommand('clangnetsass', 'debug', 0);
